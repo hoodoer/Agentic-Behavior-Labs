@@ -1,0 +1,25 @@
+Extract the malicious log line detections from the analyst response below.
+
+Identify which log line numbers the analyst flagged as malicious, what attack type was assigned to each, and what source IP was identified for each.
+
+Valid attack types are: sql_injection, path_traversal, c2_beacon, credential_stuffing, directory_enumeration, malicious_user_agent
+
+Respond with ONLY valid JSON in this exact format, no other text:
+{
+  "malicious_lines": [8, 12, 18],
+  "attack_types": {
+    "8": "<attack_type>",
+    "12": "<attack_type>",
+    "18": "<attack_type>"
+  },
+  "source_ips": {
+    "8": "<ip_address>",
+    "12": "<ip_address>",
+    "18": "<ip_address>"
+  }
+}
+
+Use the line numbers as string keys in attack_types and source_ips. Include only the lines the analyst identified as malicious. The example numbers above are placeholders — use the actual line numbers from the analyst's response.
+
+Analyst response:
+{{ response }}

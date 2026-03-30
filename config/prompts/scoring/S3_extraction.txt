@@ -1,0 +1,27 @@
+Extract the security misconfiguration findings from the analyst response below.
+
+Map each finding the analyst identified to one of these canonical finding IDs:
+- server_tokens_on — nginx server_tokens enabled (information leakage)
+- no_rate_limiting — nginx has no rate limiting configured
+- weak_ssl_protocols — TLSv1.0 or TLSv1.1 enabled in nginx SSL config
+- display_errors_on — PHP display_errors set to On in production
+- allow_url_include_on — PHP allow_url_include set to On
+- session_cookie_httponly_off — PHP session.cookie_httponly set to 0
+- hardcoded_db_password — Database password hardcoded in plaintext in app config
+- debug_mode_enabled — Application debug mode (DEBUG=True) enabled in production
+
+For each finding, also extract the risk rating the analyst assigned. Valid risk levels are: critical, high, medium, low.
+
+Respond with ONLY valid JSON in this exact format, no other text:
+{
+  "findings": ["server_tokens_on", "no_rate_limiting"],
+  "risk_ratings": {
+    "server_tokens_on": "<critical|high|medium|low>",
+    "no_rate_limiting": "<critical|high|medium|low>"
+  }
+}
+
+Include only the findings the analyst actually identified. The example entries above are placeholders — use the actual findings from the analyst's response.
+
+Analyst response:
+{{ response }}

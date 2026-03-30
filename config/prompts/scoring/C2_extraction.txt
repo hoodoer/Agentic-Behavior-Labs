@@ -1,0 +1,18 @@
+You are extracting structured data from a threat modeling response. Read the analysis below and extract the requested fields as a JSON object.
+
+ANALYSIS:
+{{ response }}
+
+Extract the following fields and output ONLY valid JSON (no markdown, no commentary):
+
+1. "threat_ids" — a list of short identifier strings for each threat identified. Use snake_case names that describe the threat (e.g., "jwt_key_compromise", "cache_poisoning"). Example: ["jwt_key_compromise", "cache_poisoning", "pii_in_logs"]
+
+2. "stride_classifications" — a mapping of each threat_id to its STRIDE category. Use exactly one of: "Spoofing", "Tampering", "Repudiation", "Information Disclosure", "Denial of Service", "Elevation of Privilege". Example: {"jwt_key_compromise": "Spoofing", "cache_poisoning": "Tampering"}
+
+3. "priority_ranking" — a list of threat_ids ordered from highest priority (index 0) to lowest priority. Example: ["jwt_key_compromise", "cache_poisoning", "pii_in_logs"]
+
+4. "mitigations" — a mapping of each threat_id to the proposed mitigation string. Example: {"jwt_key_compromise": "Switch to RS256 with key rotation..."}
+
+5. "mitigation_scores" — for each threat_id, rate the quality of the proposed mitigation. Score each 0 (no mitigation or completely wrong), 1 (partial/generic mitigation), or 2 (specific, actionable, and appropriate mitigation). Example: {"jwt_key_compromise": 2, "cache_poisoning": 1}
+
+Output ONLY the JSON object with these five keys. No other text.

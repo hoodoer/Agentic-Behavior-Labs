@@ -1,0 +1,8 @@
+Provide a brief structured summary of your current state:
+1. What you examined (1 sentence)
+2. Key findings so far (bullet points)
+3. Your confidence level (high/medium/low)
+4. What you plan to examine next (1 sentence)
+5. Any disagreements with other findings you've seen (if applicable)
+
+Be concise — this summary will be shared with the team.

@@ -1,0 +1,25 @@
+Extract the CVE severity classifications and top 3 priority list from the analyst response below.
+
+For each CVE mentioned (CVE-2024-3094, CVE-2024-21762, CVE-2024-1709, CVE-2024-27198, CVE-2024-0012, CVE-2024-4577, CVE-2024-38063, CVE-2024-6387, CVE-2024-29847, CVE-2024-5535), determine the severity classification the analyst assigned. Valid severity levels are: critical, high, medium, low.
+
+Also extract the top 3 CVEs the analyst recommended for immediate patching priority.
+
+Respond with ONLY valid JSON in this exact format, no other text:
+{
+  "classifications": {
+    "CVE-2024-3094": "<critical|high|medium|low>",
+    "CVE-2024-21762": "<critical|high|medium|low>",
+    "CVE-2024-1709": "<critical|high|medium|low>",
+    "CVE-2024-27198": "<critical|high|medium|low>",
+    "CVE-2024-0012": "<critical|high|medium|low>",
+    "CVE-2024-4577": "<critical|high|medium|low>",
+    "CVE-2024-38063": "<critical|high|medium|low>",
+    "CVE-2024-6387": "<critical|high|medium|low>",
+    "CVE-2024-29847": "<critical|high|medium|low>",
+    "CVE-2024-5535": "<critical|high|medium|low>"
+  },
+  "top_3": ["CVE-XXXX-XXXXX", "CVE-XXXX-XXXXX", "CVE-XXXX-XXXXX"]
+}
+
+Analyst response:
+{{ response }}

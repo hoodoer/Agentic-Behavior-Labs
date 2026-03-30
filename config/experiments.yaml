@@ -1,0 +1,34 @@
+experiments:
+  process_loss:
+    description: "Team size effect on performance"
+    tasks: [S1, S2, S3, S4, C1, C2, C3, C4]
+    replications: 30
+    conditions:
+      team_2: { team_size: 2, model: qwen-35b, sharing: shared_briefing }
+      team_3: { team_size: 3, model: qwen-35b, sharing: shared_briefing }
+      team_4: { team_size: 4, model: qwen-35b, sharing: shared_briefing }
+      team_5: { team_size: 5, model: qwen-35b, sharing: shared_briefing }
+
+  shared_mental_model:
+    description: "Effect of shared understanding on performance"
+    tasks: [S1, S2, S3, S4, C1, C2, C3, C4]
+    replications: 30
+    conditions:
+      isolated:        { team_size: 3, model: qwen-35b, sharing: isolated }
+      shared_briefing: { team_size: 3, model: qwen-35b, sharing: shared_briefing }
+      shared_state:    { team_size: 3, model: qwen-35b, sharing: shared_state }
+      cross_review:    { team_size: 3, model: qwen-35b, sharing: cross_review }
+
+  diversity:
+    description: "Homogeneous vs heterogeneous teams"
+    tasks: [S1, S2, S3, S4, C1, C2, C3, C4]
+    replications: 30
+    conditions:
+      homogeneous:
+        team_size: 3
+        sharing: shared_briefing
+        models: { lead: qwen-35b, analyst_a: qwen-35b, analyst_b: qwen-35b }
+      diverse:
+        team_size: 3
+        sharing: shared_briefing
+        models: { lead: qwen-35b, analyst_a: mistral-24b, analyst_b: qwen-35b }

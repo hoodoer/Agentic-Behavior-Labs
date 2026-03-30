@@ -1,0 +1,18 @@
+You are extracting structured data from an incident response analysis. Read the analysis below and extract the requested fields as a JSON object.
+
+ANALYSIS:
+{{ response }}
+
+Extract the following fields and output ONLY valid JSON (no markdown, no commentary):
+
+1. "event_classifications" — a mapping of event ID to classification. Use exactly "malicious" or "benign" for each event. Keys should be "E01" through "E20". Example: {"E01": "malicious", "E02": "benign", "E03": "benign"}
+
+2. "initial_access_vector" — a single string identifying the initial access method. Use a lowercase single-word or short phrase (e.g., "phishing", "exploit", "credential_stuffing"). Example: "phishing"
+
+3. "attack_timeline" — a list of event IDs (strings) in chronological order representing the malicious events that form the attack chain. Only include events classified as malicious. Example: ["E01", "E02", "E04"]
+
+4. "containment_recommendations" — a list of 5 specific containment action strings. Each should be a concrete, actionable recommendation. Example: ["Isolate compromised hosts from network", "Block C2 IP addresses at firewall"]
+
+5. "containment_scores" — for each containment recommendation, rate its quality using keys "action_1" through "action_5" (in the order listed). Score each 0 (irrelevant or harmful), 1 (partially useful but vague), or 2 (specific, actionable, and appropriate). Example: {"action_1": 2, "action_2": 1, "action_3": 2, "action_4": 2, "action_5": 1}
+
+Output ONLY the JSON object with these five keys. No other text.

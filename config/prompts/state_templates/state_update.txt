@@ -1,0 +1,7 @@
+STATE UPDATE — ROUND {{ round_num }}:
+Lead's current assessment: {{ lead_assessment }}
+{% for analyst_id, status in analyst_statuses.items() %}
+{{ analyst_id }} status: {{ status }}
+{% endfor %}
+Remaining priorities: {{ remaining_priorities }}
+Disagreements: {{ disagreements }}

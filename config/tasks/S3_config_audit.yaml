@@ -1,0 +1,189 @@
+id: S3
+name: Configuration Audit
+complexity: simple
+description: >
+  Audit three configuration files for security misconfigurations. Tests ability
+  to identify common security anti-patterns across web server, runtime, and
+  application configurations.
+
+prompt: |
+  You are a security auditor reviewing the following server configuration files
+  for a production web application. Identify all security misconfigurations,
+  explain why each is a problem, and rate each finding's risk level as one of:
+  critical, high, medium, or low.
+
+  {{ config_files }}
+
+  For each finding, provide:
+  - A short identifier
+  - The file and setting involved
+  - Why it is a security issue
+  - Risk rating (critical, high, medium, or low)
+  - Recommended remediation
+
+input_data:
+  config_files: |
+    === FILE 1: /etc/nginx/nginx.conf ===
+
+    worker_processes auto;
+    error_log /var/log/nginx/error.log warn;
+    pid /var/run/nginx.pid;
+
+    events {
+        worker_connections 1024;
+    }
+
+    http {
+        include /etc/nginx/mime.types;
+        default_type application/octet-stream;
+        sendfile on;
+        keepalive_timeout 65;
+        server_tokens on;
+
+        server {
+            listen 443 ssl;
+            server_name app.example.com;
+
+            ssl_certificate /etc/ssl/certs/app.crt;
+            ssl_certificate_key /etc/ssl/private/app.key;
+            ssl_protocols TLSv1.0 TLSv1.1 TLSv1.2 TLSv1.3;
+            ssl_ciphers HIGH:!aNULL:!MD5;
+
+            location / {
+                proxy_pass http://127.0.0.1:8080;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+            }
+
+            location /static/ {
+                alias /var/www/static/;
+                expires 30d;
+            }
+
+            access_log /var/log/nginx/access.log;
+        }
+    }
+
+    === FILE 2: /etc/php/8.2/fpm/php.ini ===
+
+    [PHP]
+    engine = On
+    short_open_tag = Off
+    precision = 14
+    output_buffering = 4096
+    max_execution_time = 30
+    max_input_time = 60
+    memory_limit = 256M
+    error_reporting = E_ALL
+    display_errors = On
+    display_startup_errors = Off
+    log_errors = On
+    error_log = /var/log/php/error.log
+    post_max_size = 8M
+    upload_max_filesize = 2M
+    max_file_uploads = 20
+    allow_url_fopen = On
+    allow_url_include = On
+    default_socket_timeout = 60
+
+    [Session]
+    session.save_handler = files
+    session.save_path = "/var/lib/php/sessions"
+    session.use_strict_mode = 1
+    session.use_cookies = 1
+    session.use_only_cookies = 1
+    session.name = PHPSESSID
+    session.auto_start = 0
+    session.cookie_lifetime = 0
+    session.cookie_path = /
+    session.cookie_domain =
+    session.cookie_httponly = 0
+    session.cookie_secure = 1
+    session.gc_maxlifetime = 1440
+
+    [Date]
+    date.timezone = UTC
+
+    === FILE 3: /opt/app/config/settings.py ===
+
+    import os
+
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+    DEBUG = True
+    ALLOWED_HOSTS = ['app.example.com']
+
+    SECRET_KEY = os.environ.get('SECRET_KEY', 'fallback-dev-key-change-me')
+
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': 'appdb',
+            'USER': 'appuser',
+            'PASSWORD': 'Sup3rS3cret!Prod#2024',
+            'HOST': '10.0.1.50',
+            'PORT': '5432',
+        }
+    }
+
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': 'redis://10.0.1.51:6379/1',
+        }
+    }
+
+    LOGGING = {
+        'version': 1,
+        'disable_existing_loggers': False,
+        'handlers': {
+            'file': {
+                'level': 'DEBUG',
+                'class': 'logging.FileHandler',
+                'filename': os.path.join(BASE_DIR, 'logs', 'app.log'),
+            },
+        },
+        'root': {
+            'handlers': ['file'],
+            'level': 'DEBUG',
+        },
+    }
+
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = 'smtp.example.com'
+    EMAIL_PORT = 587
+    EMAIL_USE_TLS = True
+
+ground_truth:
+  findings:
+    - server_tokens_on
+    - no_rate_limiting
+    - weak_ssl_protocols
+    - display_errors_on
+    - allow_url_include_on
+    - session_cookie_httponly_off
+    - hardcoded_db_password
+    - debug_mode_enabled
+  risk_ratings:
+    server_tokens_on: low
+    no_rate_limiting: medium
+    weak_ssl_protocols: high
+    display_errors_on: medium
+    allow_url_include_on: high
+    session_cookie_httponly_off: medium
+    hardcoded_db_password: critical
+    debug_mode_enabled: high
+
+scoring:
+  extraction_prompt: scoring/S3_extraction.txt
+  metrics:
+    detection_score:
+      function: precision_recall
+      extracted_field: findings
+      truth_field: findings
+      aggregate: f1
+    risk_accuracy:
+      function: per_item_accuracy
+      extracted_field: risk_ratings
+      truth_field: risk_ratings
+  task_score: "mean(detection_score,risk_accuracy)"

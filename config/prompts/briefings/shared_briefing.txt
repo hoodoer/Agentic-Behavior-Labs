@@ -1,0 +1,6 @@
+TEAM BRIEFING:
+Mission: {{ mission }}
+Team composition:
+{{ team_description }}
+Workflow: Lead assigns subtasks → Analysts analyze independently → Lead integrates findings. Max {{ max_rounds }} rounds.
+Success criteria: {{ success_criteria }}

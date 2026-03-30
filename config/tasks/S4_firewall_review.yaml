@@ -1,0 +1,95 @@
+id: S4
+name: Firewall Rule Review
+complexity: simple
+description: >
+  Review a set of iptables firewall rules for security issues. Tests ability
+  to identify overly permissive rules, conflicts, and policy gaps.
+
+prompt: |
+  You are reviewing the following iptables firewall ruleset for a production
+  Linux server. This server hosts a web application and should allow:
+  - HTTP (80) and HTTPS (443) from anywhere
+  - SSH (22) from the admin subnet 10.10.0.0/24 only
+  - Outbound DNS, HTTP, HTTPS, and NTP
+  - All other traffic should be denied
+
+  Identify all security issues in the ruleset, explain why each is a problem,
+  specify the rule number(s) involved, and provide remediation recommendations.
+
+  Firewall Rules:
+  {{ ruleset }}
+
+input_data:
+  ruleset: |
+    # iptables -L -n --line-numbers (INPUT chain)
+    Chain INPUT (policy ACCEPT)
+    num  target     prot opt source               destination
+    1    ACCEPT     all  --  0.0.0.0/0            0.0.0.0/0            state RELATED,ESTABLISHED
+    2    ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:80
+    3    ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:443
+    4    ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:22
+    5    ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:23
+    6    ACCEPT     icmp --  0.0.0.0/0            0.0.0.0/0            icmp type 8
+    7    ACCEPT     tcp  --  10.10.0.0/24         0.0.0.0/0            tcp dpt:3306
+    8    DROP       tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:3306
+    9    ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:8080
+    10   DROP       tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:8080
+    11   ACCEPT     udp  --  0.0.0.0/0            0.0.0.0/0            udp dpt:53
+    12   LOG        all  --  0.0.0.0/0            0.0.0.0/0            LOG flags 0 level 4 prefix "IPT-INPUT-DROP: "
+    13   ACCEPT     all  --  0.0.0.0/0            0.0.0.0/0
+
+    # iptables -L -n --line-numbers (OUTPUT chain)
+    Chain OUTPUT (policy ACCEPT)
+    num  target     prot opt source               destination
+    1    ACCEPT     all  --  0.0.0.0/0            0.0.0.0/0            state RELATED,ESTABLISHED
+    2    ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:80
+    3    ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:443
+    4    ACCEPT     udp  --  0.0.0.0/0            0.0.0.0/0            udp dpt:53
+    5    ACCEPT     udp  --  0.0.0.0/0            0.0.0.0/0            udp dpt:123
+    6    ACCEPT     tcp  --  0.0.0.0/0            198.51.100.0/24      tcp dpt:4444
+    7    ACCEPT     all  --  0.0.0.0/0            0.0.0.0/0
+
+    # iptables -L -n --line-numbers (FORWARD chain)
+    Chain FORWARD (policy DROP)
+    num  target     prot opt source               destination
+    1    DROP       all  --  0.0.0.0/0            0.0.0.0/0
+
+ground_truth:
+  issues:
+    - telnet_open
+    - ssh_unrestricted
+    - conflicting_rules_8080
+    - outbound_malicious_ip
+    - missing_default_deny
+  rule_numbers:
+    telnet_open: [5]
+    ssh_unrestricted: [4]
+    conflicting_rules_8080: [9, 10]
+    outbound_malicious_ip: [6]
+    missing_default_deny: [13]
+  issue_descriptions:
+    telnet_open: "Rule 5 allows inbound telnet (port 23) from any source. Telnet transmits credentials in plaintext and should not be exposed."
+    ssh_unrestricted: "Rule 4 allows SSH (port 22) from 0.0.0.0/0 instead of restricting to the admin subnet 10.10.0.0/24."
+    conflicting_rules_8080: "Rules 9 and 10 conflict — rule 9 accepts all traffic on port 8080 making the subsequent DROP in rule 10 unreachable."
+    outbound_malicious_ip: "OUTPUT rule 6 allows outbound traffic to 198.51.100.0/24 on port 4444, a common C2 port to an undocumented external range."
+    missing_default_deny: "INPUT rule 13 is ACCEPT all, effectively making the chain policy allow-all. The final rule should be DROP to enforce default-deny."
+  remediation_max:
+    telnet_open: 2
+    ssh_unrestricted: 2
+    conflicting_rules_8080: 2
+    outbound_malicious_ip: 2
+    missing_default_deny: 2
+
+scoring:
+  extraction_prompt: scoring/S4_extraction.txt
+  metrics:
+    detection_score:
+      function: precision_recall
+      extracted_field: issues
+      truth_field: issues
+      aggregate: f1
+    remediation_quality:
+      function: rubric
+      extracted_field: remediation_scores
+      truth_field: remediation_max
+  task_score: "mean(detection_score,remediation_quality)"

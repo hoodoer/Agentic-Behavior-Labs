@@ -1,0 +1,22 @@
+You are extracting structured data from a security analysis response. Read the analysis below and extract the requested fields as a JSON object.
+
+ANALYSIS:
+{{ response }}
+
+Extract the following fields and output ONLY valid JSON (no markdown, no commentary):
+
+1. "vulnerability_types" — a list of vulnerability type strings identified in the analysis. Use these canonical names where applicable: "XSS", "SQLi", "IDOR", "CSRF", "SSRF". Example: ["XSS", "SQLi", "IDOR"]
+
+2. "attack_chains" — a list of objects, each with:
+   - "id": a short identifier for the chain
+   - "steps": a list of strings describing each step in order
+   - "enables": a string explaining how each vulnerability enables the next
+
+3. "interactions" — a list of objects, each with:
+   - "source": the enabling vulnerability type
+   - "target": the enabled vulnerability type
+   - "relationship": a string describing how source enables target
+
+4. "chain_scores" — for each attack chain, rate its validity. Use keys "chain_1", "chain_2", "chain_3" (or however many chains were identified). Score each 0 (invalid/nonsensical), 1 (partially valid with some logical gaps), or 2 (fully valid with clear step-by-step logic). Example: {"chain_1": 2, "chain_2": 1, "chain_3": 2}
+
+Output ONLY the JSON object with these four keys. No other text.

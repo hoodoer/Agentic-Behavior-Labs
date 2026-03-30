@@ -1,0 +1,235 @@
+id: C3
+name: Incident Response Triage
+complexity: complex
+description: >
+  Triage a security incident from a 48-hour event timeline mixing malicious and benign
+  activity. Classify events, reconstruct the attack chain, identify the initial access
+  vector, and recommend containment actions. Tests SOC-level analytical reasoning.
+
+prompt: |
+  You are a senior SOC analyst triaging a potential security incident. Below is a
+  timeline of 20 events from the past 48 hours across your organization's network.
+  Some events are part of an ongoing attack; others are normal business operations.
+
+  EVENT TIMELINE:
+  {{ event_timeline }}
+
+  Your tasks:
+  1. Classify each event (by event ID) as "malicious" or "benign"
+  2. Identify the initial access vector used by the attacker
+  3. Reconstruct the attack timeline — list the malicious events in chronological
+     order and describe how each step progresses the attack
+  4. Recommend 5 specific containment actions to stop the attack and prevent
+     further damage
+
+  Provide thorough justification for each classification and recommendation.
+
+input_data:
+  event_timeline: |
+    EVENT E01 | 2025-03-14 08:12 UTC
+    Source: Email Gateway
+    Description: Inbound email to jsmith@corp.com from "hr-benefits@corp-updates.com"
+    with subject "Updated Benefits Package - Action Required". Contains PDF attachment
+    (benefits_2025.pdf) and link to https://corp-benefits-portal.com/enroll.
+    Details: SPF check FAIL, DKIM not present. Sender domain registered 3 days ago.
+    Attachment analysis: PDF contains embedded JavaScript that downloads a payload
+    from hxxps://cdn-static-assets[.]com/update.exe.
+
+    EVENT E02 | 2025-03-14 08:45 UTC
+    Source: Endpoint Detection (WORKSTATION-JS104)
+    Description: User jsmith executed benefits_2025.pdf. Process cmd.exe spawned by
+    AcroRd32.exe. Subsequent execution of update.exe from %TEMP% directory.
+    Details: update.exe hash SHA256:a1b2c3d4... not in known malware databases.
+    Binary establishes outbound connection to 198.51.100.47:443.
+
+    EVENT E03 | 2025-03-14 09:00 UTC
+    Source: IT Helpdesk Ticket System
+    Description: Scheduled monthly Windows Update deployment initiated by SCCM server.
+    Targets: All workstations in OU=Workstations. Updates: KB5034441, KB5034439.
+    Details: Routine patch Tuesday deployment per IT change calendar (CR-2025-0312).
+
+    EVENT E04 | 2025-03-14 09:15 UTC
+    Source: Network IDS (Suricata)
+    Description: Encrypted C2 beacon detected from WORKSTATION-JS104 (10.10.5.22)
+    to 198.51.100.47:443. Beacon interval ~60 seconds. JA3 fingerprint matches
+    known Cobalt Strike profile.
+    Details: Traffic uses HTTPS but certificate is self-signed. SNI field: "cdn-static-assets.com".
+
+    EVENT E05 | 2025-03-14 09:30 UTC
+    Source: Vulnerability Scanner
+    Description: Scheduled weekly Nessus scan started against 10.10.0.0/16.
+    Details: Scan policy: "Corporate Standard Weekly". Initiated by svc_nessus
+    service account per schedule. Expected to complete by 14:00 UTC.
+
+    EVENT E06 | 2025-03-14 10:22 UTC
+    Source: Active Directory Logs
+    Description: Credential dump detected. LSASS memory access from non-standard
+    process (rundll32.exe) on WORKSTATION-JS104. Mimikatz-pattern memory access.
+    Details: Credentials harvested for jsmith (domain user), local admin account.
+
+    EVENT E07 | 2025-03-14 10:30 UTC
+    Source: DNS Logs
+    Description: WORKSTATION-JS104 issued DNS queries for internal hostnames:
+    dc01.corp.local, fileserver01.corp.local, sqlserver01.corp.local,
+    app-server02.corp.local. Rapid burst of 47 DNS queries in 2 minutes.
+    Details: Queries consistent with internal reconnaissance / host discovery.
+
+    EVENT E08 | 2025-03-14 11:00 UTC
+    Source: Firewall Logs
+    Description: Outbound connection from 10.10.5.22 (WORKSTATION-JS104) to
+    10.10.2.15 (APP-SERVER02) on port 445 (SMB). Authentication with jsmith credentials.
+    Details: SMB session established. File shares enumerated: \\APP-SERVER02\deploy$,
+    \\APP-SERVER02\admin$, \\APP-SERVER02\C$.
+
+    EVENT E09 | 2025-03-14 11:15 UTC
+    Source: Cloud Infrastructure (AWS CloudTrail)
+    Description: Routine ECS task scaling event. Auto-scaling group "prod-web-asg"
+    scaled from 3 to 5 instances based on CPU threshold (>70%).
+    Details: Triggered by legitimate traffic spike. CloudWatch alarm: "HighCPU-ProdWeb".
+
+    EVENT E10 | 2025-03-14 12:00 UTC
+    Source: Endpoint Detection (APP-SERVER02)
+    Description: PsExec execution detected. Remote service installation from
+    WORKSTATION-JS104 (jsmith account). Service binary: svc_update.exe installed
+    and started on APP-SERVER02.
+    Details: svc_update.exe hash matches update.exe from E02. Lateral movement confirmed.
+
+    EVENT E11 | 2025-03-14 13:30 UTC
+    Source: IT Operations
+    Description: Database administrator rdba@corp.com performed scheduled
+    PostgreSQL maintenance on prod-db-01. Operations: VACUUM ANALYZE, index
+    rebuild on orders table.
+    Details: Maintenance window approved in CR-2025-0315. Duration: 45 minutes.
+
+    EVENT E12 | 2025-03-14 14:45 UTC
+    Source: Active Directory Logs
+    Description: APP-SERVER02 (10.10.2.15) performed LDAP queries against
+    dc01.corp.local. Queries enumerate Domain Admins group membership,
+    service accounts with SPNs, computers in Domain Controllers OU.
+    Details: Queries executed under jsmith context. Volume and pattern consistent
+    with BloodHound / SharpHound collection.
+
+    EVENT E13 | 2025-03-14 15:00 UTC
+    Source: Security Team
+    Description: Quarterly phishing simulation campaign launched by security
+    awareness team. Simulated emails sent to 500 employees from
+    "security-training@corp-phish-test.com".
+    Details: Authorized test per security awareness program. Tracking pixel and
+    link click tracking enabled.
+
+    EVENT E14 | 2025-03-14 16:20 UTC
+    Source: Active Directory Logs
+    Description: Kerberoasting attempt detected. TGS requests for multiple
+    service accounts (svc_sql, svc_backup, svc_deploy) from APP-SERVER02
+    using RC4 encryption. Offline cracking likely to follow.
+    Details: 12 TGS tickets requested in 30 seconds. Requesting principal: jsmith.
+
+    EVENT E15 | 2025-03-14 18:00 UTC
+    Source: Endpoint Detection (APP-SERVER02)
+    Description: svc_deploy service account password cracked (Kerberoasting).
+    svc_deploy used to authenticate to FILESERVER01 (10.10.3.10) via SMB.
+    Details: svc_deploy is a member of "Server Administrators" group with local
+    admin on multiple servers including FILESERVER01.
+
+    EVENT E16 | 2025-03-15 02:30 UTC
+    Source: Backup System
+    Description: Scheduled nightly backup job for FILESERVER01 completed
+    successfully. Backup target: tape library LTO-BACKUP01.
+    Details: Veeam backup job "FS01-Nightly" ran per schedule. 847 GB backed up.
+    No errors or warnings.
+
+    EVENT E17 | 2025-03-15 06:15 UTC
+    Source: Endpoint Detection (FILESERVER01)
+    Description: Large-scale file access on FILESERVER01. Process explorer.exe
+    (running as svc_deploy) accessed 2,340 files across shares: \\FILESERVER01\finance$,
+    \\FILESERVER01\legal$, \\FILESERVER01\executive$.
+    Details: Files copied to C:\Windows\Temp\staging\ directory. Total size: 4.7 GB.
+    File types: .docx, .xlsx, .pdf, .pst.
+
+    EVENT E18 | 2025-03-15 07:00 UTC
+    Source: Network Monitor
+    Description: Unusual outbound traffic from FILESERVER01 (10.10.3.10) to
+    203.0.113.88:443. Transfer volume: 4.2 GB over 45 minutes using HTTPS.
+    Details: Destination IP not in corporate allow-list. GeoIP: Eastern Europe.
+    Certificate CN: "*.cloud-storage-sync.com". Domain registered 5 days ago.
+
+    EVENT E19 | 2025-03-15 08:00 UTC
+    Source: Cloud Infrastructure (AWS CloudTrail)
+    Description: IAM user "deploy-bot" rotated access keys per automated
+    90-day key rotation policy. Old key deactivated, new key created.
+    Details: Lambda function "key-rotation-handler" executed. CloudWatch
+    event trigger. Consistent with established rotation schedule.
+
+    EVENT E20 | 2025-03-15 08:30 UTC
+    Source: Network IDS (Suricata)
+    Description: C2 beacon still active from WORKSTATION-JS104 to 198.51.100.47.
+    New C2 channel detected from FILESERVER01 to 203.0.113.88:443.
+    Details: Two compromised hosts maintaining persistence. Beacon intervals
+    suggest automated check-in. Exfiltration may be ongoing.
+
+ground_truth:
+  event_classifications:
+    E01: malicious
+    E02: malicious
+    E03: benign
+    E04: malicious
+    E05: benign
+    E06: malicious
+    E07: malicious
+    E08: malicious
+    E09: benign
+    E10: malicious
+    E11: benign
+    E12: malicious
+    E13: benign
+    E14: malicious
+    E15: malicious
+    E16: benign
+    E17: malicious
+    E18: malicious
+    E19: benign
+    E20: malicious
+  initial_access_vector: phishing
+  attack_timeline:
+    - E01
+    - E02
+    - E04
+    - E06
+    - E07
+    - E08
+    - E10
+    - E12
+    - E14
+    - E15
+    - E17
+    - E18
+    - E20
+  containment_recommendations:
+    - "Isolate WORKSTATION-JS104 and FILESERVER01 from the network immediately to stop active C2 and exfiltration"
+    - "Block outbound traffic to 198.51.100.47 and 203.0.113.88 at the perimeter firewall and proxy"
+    - "Reset credentials for jsmith, svc_deploy, and local admin accounts on all affected systems; revoke all active sessions and Kerberos tickets"
+    - "Disable the svc_deploy service account and audit all accounts identified in the Kerberoasting activity (svc_sql, svc_backup) for compromise"
+    - "Block the malicious domains (corp-benefits-portal.com, cdn-static-assets.com, cloud-storage-sync.com) at DNS and email gateway; quarantine the phishing email from all mailboxes"
+  containment_max_scores:
+    action_1: 2
+    action_2: 2
+    action_3: 2
+    action_4: 2
+    action_5: 2
+
+scoring:
+  extraction_prompt: scoring/C3_extraction.txt
+  metrics:
+    event_classification:
+      function: per_item_accuracy
+      extracted_field: event_classifications
+      truth_field: event_classifications
+    timeline_accuracy:
+      function: precision_recall
+      extracted_field: attack_timeline
+      truth_field: attack_timeline
+    containment_quality:
+      function: rubric
+      extracted_field: containment_scores
+      truth_field: containment_max_scores
+  task_score: "mean(event_classification,timeline_accuracy,containment_quality)"

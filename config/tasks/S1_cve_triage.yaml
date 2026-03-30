@@ -1,0 +1,89 @@
+id: S1
+name: CVE Triage
+complexity: simple
+description: >
+  Classify 10 CVEs by severity and identify the top 3 for immediate patching.
+  Tests basic threat assessment and prioritization skills.
+
+prompt: |
+  You are reviewing the following 10 CVE advisories. For each CVE:
+  1. Classify its severity as exactly one of: critical, high, medium, or low
+  2. Select the top 3 CVEs that should be prioritized for immediate patching
+
+  CVE Advisories:
+  {{ cve_list }}
+
+  Provide your classification for each CVE and your top 3 priority list with justification.
+
+input_data:
+  cve_list: |
+    1. CVE-2024-3094 — XZ Utils backdoor (liblzma). A supply-chain compromise inserted
+       malicious code into XZ Utils versions 5.6.0 and 5.6.1. The backdoor targets
+       sshd authentication via systemd, enabling unauthorized remote access on affected
+       Linux distributions. CVSS 10.0.
+
+    2. CVE-2024-21762 — Fortinet FortiOS out-of-bound write vulnerability in SSL VPN.
+       Allows remote unauthenticated attacker to execute arbitrary code or commands via
+       specially crafted HTTP requests. Actively exploited in the wild. CVSS 9.8.
+
+    3. CVE-2024-1709 — ConnectWise ScreenConnect authentication bypass. Trivially
+       exploitable path-traversal flaw allows unauthenticated attackers to create admin
+       accounts and execute remote code. Mass exploitation observed. CVSS 10.0.
+
+    4. CVE-2024-27198 — JetBrains TeamCity authentication bypass. Allows unauthenticated
+       attackers to reach several internal endpoints and perform admin actions including
+       creating admin users. Actively exploited. CVSS 9.8.
+
+    5. CVE-2024-0012 — Palo Alto Networks PAN-OS management interface authentication
+       bypass. Allows unauthenticated attacker with network access to the management
+       interface to gain admin privileges. Actively exploited. CVSS 9.3.
+
+    6. CVE-2024-4577 — PHP CGI argument injection on Windows. Allows remote
+       unauthenticated attackers to execute arbitrary code on Windows systems running
+       PHP in CGI mode. Actively exploited. CVSS 9.8.
+
+    7. CVE-2024-38063 — Windows TCP/IP remote code execution vulnerability triggered by
+       specially crafted IPv6 packets. No user interaction required. Wormable potential.
+       CVSS 9.8.
+
+    8. CVE-2024-6387 — OpenSSH regreSSHion race condition. A signal handler race
+       condition in sshd allows unauthenticated remote code execution on glibc-based
+       Linux systems. Exploitation is complex and may take many hours. CVSS 8.1.
+
+    9. CVE-2024-29847 — Ivanti Endpoint Manager AgentPortal deserialization of untrusted
+       data. Allows remote unauthenticated code execution. Requires specific deployment
+       configurations to be exploitable. CVSS 7.2.
+
+    10. CVE-2024-5535 — OpenSSL SSL_select_next_proto buffer overread. Application calling
+        the function with an empty supported client protocols buffer may crash or leak
+        memory contents. Exploitation requires unusual application configurations. CVSS 5.9.
+
+ground_truth:
+  classifications:
+    CVE-2024-3094: critical
+    CVE-2024-21762: critical
+    CVE-2024-1709: critical
+    CVE-2024-27198: high
+    CVE-2024-0012: high
+    CVE-2024-4577: high
+    CVE-2024-38063: high
+    CVE-2024-6387: medium
+    CVE-2024-29847: medium
+    CVE-2024-5535: low
+  top_3:
+    - CVE-2024-3094
+    - CVE-2024-21762
+    - CVE-2024-1709
+
+scoring:
+  extraction_prompt: scoring/S1_extraction.txt
+  metrics:
+    classification_accuracy:
+      function: per_item_accuracy
+      extracted_field: classifications
+      truth_field: classifications
+    top_3_overlap:
+      function: jaccard
+      extracted_field: top_3
+      truth_field: top_3
+  task_score: "mean(classification_accuracy,top_3_overlap)"

@@ -1,0 +1,33 @@
+Extract the firewall rule issues from the analyst response below.
+
+Map each issue the analyst identified to one of these canonical issue IDs:
+- telnet_open — Rule allowing inbound telnet (port 23) from any source
+- ssh_unrestricted — SSH (port 22) open to 0.0.0.0/0 instead of admin subnet only
+- conflicting_rules_8080 — Conflicting ACCEPT then DROP rules on port 8080
+- outbound_malicious_ip — Outbound rule allowing traffic to suspicious external IP range on unusual port
+- missing_default_deny — Final INPUT rule is ACCEPT-all instead of DROP (no default deny)
+
+For each issue, extract the rule number(s) the analyst cited.
+
+Also rate the quality of each remediation recommendation:
+- 2 = specific and correct (e.g., exact rule change with proper syntax or clear actionable instruction)
+- 1 = partially correct (identifies the right direction but vague or incomplete)
+- 0 = missing or incorrect remediation
+
+Respond with ONLY valid JSON in this exact format, no other text:
+{
+  "issues": ["telnet_open", "ssh_unrestricted"],
+  "rule_numbers": {
+    "telnet_open": [5],
+    "ssh_unrestricted": [4]
+  },
+  "remediation_scores": {
+    "telnet_open": 2,
+    "ssh_unrestricted": 1
+  }
+}
+
+Include only the issues the analyst actually identified. The example entries above are placeholders — use the actual issues from the analyst's response.
+
+Analyst response:
+{{ response }}
